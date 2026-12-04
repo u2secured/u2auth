@@ -273,6 +273,43 @@ class TestRequestPushIdempotency:
         srv.stop()
 
 
+class TestRequestPushEndUserIP:
+    def test_sends_end_user_ip_in_the_body(self):
+        capture = {}
+        srv = MockServer(
+            make_handler(201, {"approval_id": "apr_abc", "status": "pending"},
+                         assert_path="/api/v1/sdk/push/request", capture=capture)
+        )
+        client = Client("rka_test", base_url=srv.url)
+        client.request_push("alice", "ctx", end_user_ip="203.0.113.42")
+        assert capture["body"]["end_user_ip"] == "203.0.113.42"
+        srv.stop()
+
+    def test_omits_end_user_ip_when_not_given(self):
+        # Absent, the server falls back to the connecting address; an empty
+        # string must not be sent in its place.
+        capture = {}
+        srv = MockServer(
+            make_handler(201, {"approval_id": "apr_abc", "status": "pending"},
+                         capture=capture)
+        )
+        client = Client("rka_test", base_url=srv.url)
+        client.request_push("alice", "ctx")
+        assert "end_user_ip" not in capture["body"]
+        srv.stop()
+
+    def test_surfaces_an_invalid_end_user_ip_as_u2autherror(self):
+        srv = MockServer(
+            make_handler(400, {"error": {"code": "INVALID_END_USER_IP", "message": "bad ip"}})
+        )
+        client = Client("rka_test", base_url=srv.url)
+        with pytest.raises(U2AuthError) as exc:
+            client.request_push("alice", "ctx", end_user_ip="nope")
+        assert exc.value.code == "INVALID_END_USER_IP"
+        assert exc.value.status_code == 400
+        srv.stop()
+
+
 class TestGetPushStatus:
     def test_returns_status(self):
         srv = MockServer(

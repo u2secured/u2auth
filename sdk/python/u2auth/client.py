@@ -39,6 +39,7 @@ class Client:
         webhook_url: Optional[str] = None,
         ttl: Optional[int] = None,
         idempotency_key: Optional[str] = None,
+        end_user_ip: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Create a push approval request. Returns {approval_id, status, expires_at}.
 
@@ -59,6 +60,15 @@ class Client:
         U2AuthError with code 'IDEMPOTENCY_KEY_REUSED'. A key longer than
         255 characters raises U2AuthError with code
         'INVALID_IDEMPOTENCY_KEY'.
+
+        Pass `end_user_ip` — the address of the person signing in, as YOUR
+        server saw it — for the new-country risk check. Without it the check
+        sees your server's address. It is sent as `end_user_ip` only when
+        given. Use the real client IP: behind a reverse proxy, the address
+        your trusted proxy configuration resolves, never a raw
+        X-Forwarded-For header the browser can forge. A value that is not an
+        IPv4/IPv6 address (host:port is accepted) raises U2AuthError with
+        code 'INVALID_END_USER_IP'.
         """
         body: Dict[str, Any] = {
             "user_identifier": user_identifier,
@@ -68,6 +78,8 @@ class Client:
             body["webhook_url"] = webhook_url
         if ttl is not None:
             body["ttl"] = ttl
+        if end_user_ip:
+            body["end_user_ip"] = end_user_ip
         headers = {"Idempotency-Key": idempotency_key} if idempotency_key else None
         return self._post("/api/v1/sdk/push/request", body, headers)
 

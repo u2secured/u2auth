@@ -111,7 +111,7 @@ Sync API client. `base_url` defaults to `https://auth.u2secured.com`.
 
 Calls `POST /api/v1/sdk/totp/verify`. Returns `{"valid": bool}`.
 
-### `client.request_push(user_identifier, context, *, webhook_url?, ttl?, idempotency_key?) -> dict`
+### `client.request_push(user_identifier, context, *, webhook_url?, ttl?, idempotency_key?, end_user_ip?) -> dict`
 
 Calls `POST /api/v1/sdk/push/request`. Returns `{approval_id, status, expires_at}`.
 
@@ -140,6 +140,25 @@ Reusing a live key for a different request raises `U2AuthError` with code
 The SDK never generates this key for you — a key invented per call would not
 be stable across a retry, so derive it from whatever identifies the attempt
 in your own system (e.g. a nonce rendered into the login form).
+
+Pass `end_user_ip` — the address of the person signing in, as your server saw
+it — for the new-country risk check (`new_country` and the new-country
+policy). Leave it out and the check sees your server's address instead, as it
+did before this option existed. It is sent only when given.
+
+```python
+# Flask: request.remote_addr is the real client only if your proxies are
+# configured (e.g. werkzeug's ProxyFix with the right hop count).
+push = client.request_push(user.id, "Login from Chrome", end_user_ip=request.remote_addr)
+
+# Django: request.META["REMOTE_ADDR"], under the same proxy caveat.
+```
+
+Pass the real client IP. Behind a load balancer or reverse proxy, take the
+address your trusted proxy configuration resolves, never a raw
+`X-Forwarded-For` header — the browser can set that to anything. A value that
+is not an IPv4/IPv6 address (`host:port` is accepted) raises `U2AuthError`
+with code `INVALID_END_USER_IP`.
 
 ### `client.get_push_status(approval_id) -> dict`
 
