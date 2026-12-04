@@ -593,6 +593,68 @@ describe("U2Auth.requestPush idempotency", () => {
   });
 });
 
+describe("U2Auth.requestPush end_user_ip", () => {
+  // The new-country risk check resolves end_user_ip. Absent, the server falls
+  // back to the connecting address, so the field must be omitted — not sent
+  // empty, which the server would reject as INVALID_END_USER_IP.
+  it("sends end_user_ip in the body when given", async () => {
+    let body = "";
+    const { url, close } = await startMockServer((req, res) => {
+      req.on("data", (chunk) => (body += chunk));
+      req.on("end", () => {
+        jsonResponse(res, 200, { approval_id: "apr_abc", status: "pending" });
+      });
+    });
+
+    const client = new U2Auth("rka_test", { baseURL: url });
+    await client.requestPush("user@example.com", "Login", {
+      end_user_ip: "203.0.113.42",
+    });
+
+    expect(JSON.parse(body).end_user_ip).toBe("203.0.113.42");
+    await close();
+  });
+
+  it("omits end_user_ip when not given", async () => {
+    let body = "";
+    const { url, close } = await startMockServer((req, res) => {
+      req.on("data", (chunk) => (body += chunk));
+      req.on("end", () => {
+        jsonResponse(res, 200, { approval_id: "apr_abc", status: "pending" });
+      });
+    });
+
+    const client = new U2Auth("rka_test", { baseURL: url });
+    await client.requestPush("user@example.com", "Login");
+
+    expect("end_user_ip" in JSON.parse(body)).toBe(false);
+    await close();
+  });
+
+  it("surfaces INVALID_END_USER_IP from the server", async () => {
+    const { url, close } = await startMockServer((req, res) => {
+      req.resume();
+      req.on("end", () => {
+        jsonResponse(res, 400, {
+          error: {
+            code: "INVALID_END_USER_IP",
+            message: "end_user_ip must be an IPv4 or IPv6 address",
+          },
+        });
+      });
+    });
+
+    const client = new U2Auth("rka_test", { baseURL: url });
+    try {
+      await expect(
+        client.requestPush("user@example.com", "Login", { end_user_ip: "nope" })
+      ).rejects.toMatchObject({ code: "INVALID_END_USER_IP", statusCode: 400 });
+    } finally {
+      await close();
+    }
+  });
+});
+
 describe("U2Auth.getEnrolment", () => {
   it("returns null when the user is not linked", async () => {
     const { url, close } = await startMockServer((req, res) => {

@@ -51,6 +51,20 @@ export interface PushOptions {
    * characters throws code "INVALID_IDEMPOTENCY_KEY".
    */
   idempotency_key?: string;
+  /**
+   * The IP address of the person signing in, as YOUR server saw it. Used for
+   * the new-country risk check (the `new_country` flag and the new-country
+   * policy). Sent in the body as `end_user_ip`, and only when set.
+   *
+   * Your backend makes this call, not the user, so without it the check sees
+   * your server's address. Pass the real client address: behind a load
+   * balancer or reverse proxy, the one your trusted proxy configuration
+   * resolves (e.g. Express `req.ip` with `trust proxy` set), never a raw
+   * X-Forwarded-For header the browser can forge. Must be an IPv4 or IPv6
+   * address (a host:port form is accepted); anything else throws U2AuthError
+   * with code "INVALID_END_USER_IP".
+   */
+  end_user_ip?: string;
 }
 
 /**
@@ -229,6 +243,7 @@ export class U2Auth {
         context,
         ...(opts?.webhook_url ? { webhook_url: opts.webhook_url } : {}),
         ...(opts?.ttl ? { ttl: opts.ttl } : {}),
+        ...(opts?.end_user_ip ? { end_user_ip: opts.end_user_ip } : {}),
       },
       opts?.idempotency_key
         ? { "Idempotency-Key": opts.idempotency_key }

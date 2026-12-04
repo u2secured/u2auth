@@ -36,8 +36,25 @@ Calls `POST /api/v1/sdk/totp/verify`. Returns `{ valid: boolean }`.
 
 ### `client.requestPush(userIdentifier, context, opts?): Promise<PushResult>`
 
-Calls `POST /api/v1/sdk/push/request`. `PushOptions`: `webhook_url?`, `ttl?`, `idempotency_key?`.
+Calls `POST /api/v1/sdk/push/request`. `PushOptions`: `webhook_url?`, `ttl?`, `idempotency_key?`, `end_user_ip?`.
 Returns `{ approval_id, status, expires_at }`.
+
+`end_user_ip` is the address of the person signing in, as your server saw it. The new-country
+risk check (`new_country` and the new-country policy) uses it; leave it out and the check sees
+your server's address instead, as it did before this option existed. It is sent only when set.
+
+```ts
+// Express: with `app.set("trust proxy", ...)` configured for YOUR proxies,
+// req.ip is the real client address.
+await client.requestPush(user.id, "Login from Chrome on macOS", {
+  end_user_ip: req.ip,
+});
+```
+
+Pass the real client IP. Behind a load balancer or reverse proxy, take the address your trusted
+proxy configuration resolves, never a raw `X-Forwarded-For` header — the browser can set that to
+anything. A value that is not an IPv4/IPv6 address (`host:port` is accepted) throws a `U2AuthError`
+with code `"INVALID_END_USER_IP"`.
 
 `userIdentifier` matching is case-sensitive and otherwise unnormalised — it's your own key into
 your system, not ours, so folding case could silently merge two genuinely different users. Pass
