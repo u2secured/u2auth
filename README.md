@@ -65,6 +65,29 @@ returns null rather than raising when they are not. Its `push_ready` field tells
 you whether a push would actually reach a device, so you can distinguish "not
 linked" from "linked but pairing unfinished" before sending one.
 
+## Exporting the sign-in log
+
+Every attempt against your app is logged: who, when, push or code, the result,
+the city and country, and the machine for SSH and Windows sign-ins. Pull it
+into your SIEM incrementally, oldest first, saving the cursor between runs:
+
+```ts
+let cursor = loadSavedCursor(); // "" on the first run
+for (;;) {
+  const page = await client.listSignInLog({ limit: 1000, cursor });
+  await shipToSiem(page.items);
+  cursor = page.next_cursor;
+  saveCursor(cursor);
+  if (!page.has_more) break;
+}
+```
+
+Use an ordinary app key; a registered machine's own key is refused. Entries
+appear about 30 seconds after they are recorded, and a machine that reported
+late still arrives on your next pull. The same log downloads as a CSV from the
+app's Activity tab in the developer portal. Every package README has this loop
+in its own language.
+
 ## Verifying webhooks
 
 When a push resolves, U2 Secured POSTs a signed event to your endpoint. Verify it
@@ -85,6 +108,17 @@ cannot be replayed indefinitely.
 against — one known secret, timestamp, body and signature. They are how a port to a
 new language proves it agrees with the reference implementation rather than merely
 looking similar.
+
+## Guides
+
+Ready-made integrations built on these SDKs, with set-up steps:
+
+- [Push authentication: how MFA push notifications work, and the API](https://u2secured.com/blog/push-authentication)
+- [SSH and Linux two-factor authentication](https://u2secured.com/ssh-two-factor-authentication)
+- [RDP MFA for Windows Server](https://u2secured.com/rdp-mfa)
+- [WordPress two-factor authentication](https://u2secured.com/wordpress-two-factor-authentication)
+- [Microsoft Entra ID external MFA for Microsoft 365](https://u2secured.com/microsoft-entra-mfa)
+- [Plans and pricing](https://u2secured.com/pricing)
 
 ## About this repository
 
