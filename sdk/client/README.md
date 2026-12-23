@@ -30,8 +30,21 @@ console.log("Registered device:", device_id);
 // Poll or push-triggered: fetch pending approvals
 const approvals = await client.listPendingApprovals();
 
+// Ask the user for the number shown on their sign-in screen (approval.digits
+// digits, 2 today). The approval never carries the number: a wrong one denies.
+const typed = await askUserForNumber(approvals[0].digits); // your UI, e.g. "42"
+
 // User taps "Approve" — biometric gate fires automatically if biometric was provided
 await client.respond(approvals[0].approval_id, "approved", {
-  selectedNumber: 42,
+  selectedNumber: Number(typed),
 });
 ```
+
+## Changelog
+
+### 0.2.0
+
+- **Breaking:** `PendingApproval.candidates` is removed. Push approvals no
+  longer offer numbers to pick from; the user types the number shown on the
+  sign-in screen. Use the new `digits` field (2) to size the entry and pass the
+  typed value as `selectedNumber`. `step_up` is now exposed.
