@@ -38,9 +38,10 @@ export interface RNClientConfig extends ClientConfig {
  * // Poll / receive push for pending approvals
  * const [approval] = await client.listPendingApprovals();
  *
- * // Respond (biometric prompt shown automatically when biometric:true)
+ * // Ask the user to type the number on their sign-in screen (approval.digits
+ * // digits), then respond (biometric prompt shown automatically when biometric:true)
  * await client.respond(approval.approval_id, 'approved', {
- *   selectedNumber: approval.candidates[0],
+ *   selectedNumber: Number(typedNumber),
  * });
  * ```
  */

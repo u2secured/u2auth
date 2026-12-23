@@ -95,10 +95,13 @@ const { device_id } = await client.registerDevice('My iPhone 15', fcmToken);
 // 3. Poll or receive push for pending approvals.
 const approvals = await client.listPendingApprovals();
 
-// 4. Respond — the biometric prompt fires automatically before the request is sent.
+// 4. Ask the user for the number shown on their sign-in screen. The approval
+//    never carries it: render approvals[0].digits boxes (2 today) and let them
+//    type it. A wrong number denies the sign-in.
+// 5. Respond — the biometric prompt fires automatically before the request is sent.
 if (approvals.length > 0) {
   await client.respond(approvals[0].approval_id, 'approved', {
-    selectedNumber: approvals[0].candidates[0],
+    selectedNumber: Number(typedNumber),
   });
 }
 ```

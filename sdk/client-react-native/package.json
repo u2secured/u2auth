@@ -1,6 +1,6 @@
 {
   "name": "@u2secured/authenticator-client-react-native",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "React Native implementation of the U2 Secured Authenticator client SDK \u2014 hardware keystore, biometric, and push token native modules.",
   "license": "MIT",
   "publishConfig": {
@@ -21,7 +21,7 @@
     "test": "vitest run"
   },
   "peerDependencies": {
-    "@u2secured/authenticator-client": "^0.1.0",
+    "@u2secured/authenticator-client": "^0.2.0",
     "react": ">=18",
     "react-native": ">=0.72"
   },
